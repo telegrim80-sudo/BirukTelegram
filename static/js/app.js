@@ -46,6 +46,8 @@ async function showLogin() {
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
   $('next').disabled = true;
+  const label = $('next').textContent;
+  $('next').textContent = 'Connecting…';
   $('error').textContent = '';
   try {
     if (S.step === 'phone') {
@@ -57,8 +59,12 @@ $('loginForm').onsubmit = async e => {
       if (r.need_password) step('password', 'Enter your two-step verification password.');
       else location.reload();
     }
-  } catch (err) { $('error').textContent = err.message; }
-  $('next').disabled = false;
+  } catch (err) {
+    $('error').textContent = err.message || 'Request failed. Try again.';
+  } finally {
+    $('next').disabled = false;
+    if ($('next').textContent === 'Connecting…') $('next').textContent = label;
+  }
 };
 function step(name, hint) {
   S.step = name;
