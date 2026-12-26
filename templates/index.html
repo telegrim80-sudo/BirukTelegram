@@ -1,89 +1,174 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="am">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Biruk Telegram</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script>tailwind.config={darkMode:'class'}</script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1.21.3/index.js"></script>
-<link rel="stylesheet" href="/static/css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biruk Telegram</title>
+  <script src="https://tailwindcss.com"></script>
 </head>
-<body class="bg-white text-slate-900 dark:bg-[#17212b] dark:text-slate-100">
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-4">
 
-<section id="login" class="hidden h-full grid place-items-center p-6">
-  <form id="loginForm" class="w-full max-w-sm space-y-3 text-center">
-    <h1 class="text-3xl font-bold">Biruk Telegram</h1>
-    <p id="hint" class="text-slate-500">Enter your phone number with its country code.</p>
-    <div id="s-phone" class="space-y-3">
-      <div id="apiFields" class="hidden space-y-3">
-        <input id="apiId" class="field" placeholder="API ID (from my.telegram.org)" inputmode="numeric">
-        <input id="apiHash" class="field" placeholder="API hash" autocomplete="off">
-      </div>
+  <div class="w-full max-w-md bg-slate-800 rounded-2xl shadow-xl p-6 border border-slate-700">
+    <h1 class="text-2xl font-bold text-center text-sky-400 mb-1">Biruk Telegram</h1>
+    <p id="subtitle" class="text-sm text-slate-400 text-center mb-6">ስልክ ቁጥርዎን ያስገቡ</p>
+
+    <!-- Step 1: Phone -->
+    <div id="step-phone" class="space-y-4">
       <div class="flex gap-2">
-        <input id="cc" class="field !w-24" placeholder="+1" list="codes" aria-label="Country code">
-        <input id="phone" class="field" placeholder="Phone number" inputmode="tel" aria-label="Phone number">
+        <input id="country" type="text" value="+251" class="w-20 bg-slate-700 border border-slate-600 rounded-lg px-3 py-2.5 text-center focus:outline-none focus:border-sky-500">
+        <input id="phone" type="tel" placeholder="911223344" class="flex-1 bg-slate-700 border border-slate-600 rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
       </div>
-      <datalist id="codes"><option>+1</option><option>+7</option><option>+20</option><option>+44</option><option>+49</option><option>+91</option><option>+251</option><option>+254</option><option>+971</option></datalist>
+      <button id="btn-send-code" onclick="sendCode()" class="w-full bg-sky-500 hover:bg-sky-600 font-semibold py-2.5 rounded-lg transition">
+        Send Code
+      </button>
     </div>
-    <input id="code" class="field hidden text-center text-2xl tracking-widest" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="Code">
-    <input id="password" class="field hidden" type="password" placeholder="Cloud password">
-    <button id="next" class="w-full rounded-xl bg-[#3390ec] py-3 font-semibold text-white disabled:opacity-50">Send code</button>
-    <p id="error" class="text-red-500" role="alert"></p>
-  </form>
-</section>
 
-<main id="app" class="hidden h-full">
-  <aside id="side" class="flex flex-col border-r border-slate-200 dark:border-black/40">
-    <header class="flex items-center gap-2 p-2">
-      <button id="menuBtn" class="icon" aria-label="Menu">☰</button>
-      <input id="search" class="field !rounded-full !py-2" placeholder="Search Biruk Telegram">
-    </header>
-    <div id="menu" class="hidden menu">
-      <strong class="block px-4 py-2">Biruk Telegram</strong>
-      <div id="profile" class="px-4 pb-2 text-sm text-slate-500"></div>
-      <button data-menu="saved">Saved Messages</button>
-      <button data-menu="theme">Toggle dark mode</button>
-      <button data-menu="logout">Log out</button>
+    <!-- Step 2: OTP Code -->
+    <div id="step-code" class="space-y-4 hidden">
+      <input id="code" type="text" placeholder="የማረጋገጫ ኮድ (OTP)" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2.5 text-center tracking-widest text-lg focus:outline-none focus:border-sky-500">
+      <button id="btn-verify-code" onclick="verifyCode()" class="w-full bg-sky-500 hover:bg-sky-600 font-semibold py-2.5 rounded-lg transition">
+        Sign In
+      </button>
     </div>
-    <nav id="tabs" class="flex text-sm font-medium border-b border-slate-200 dark:border-black/40"></nav>
-    <ul id="chats" class="flex-1 overflow-y-auto"></ul>
-  </aside>
 
-  <section id="room" class="relative flex flex-col min-w-0 wallpaper">
-    <div id="empty" class="m-auto text-slate-500">Select a chat to start messaging</div>
-    <div id="chat" class="hidden flex-col h-full min-h-0">
-      <header class="flex items-center gap-3 p-2 bg-white dark:bg-[#17212b]">
-        <button id="back" class="icon md:!hidden" aria-label="Back">←</button>
-        <div id="headAvatar"></div>
-        <div class="flex-1 min-w-0"><div id="title" class="truncate font-semibold"></div><div id="sub" class="truncate text-sm text-slate-500"></div></div>
-        <input id="find" class="field hidden !w-40 !py-1" placeholder="Search in chat">
-        <button id="findBtn" class="icon" aria-label="Search in chat">🔍</button>
-      </header>
-      <div class="flex-1 overflow-y-auto p-3" id="scroll">
-        <button id="older" class="mx-auto block text-sm text-[#3390ec] mb-2">Load older messages</button>
-        <div id="messages" class="mx-auto max-w-3xl flex flex-col gap-1"></div>
+    <!-- Step 3: 2FA Password -->
+    <div id="step-2fa" class="space-y-4 hidden">
+      <input id="password" type="password" placeholder="2FA Password" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
+      <button id="btn-verify-2fa" onclick="verify2FA()" class="w-full bg-sky-500 hover:bg-sky-600 font-semibold py-2.5 rounded-lg transition">
+        Confirm Password
+      </button>
+    </div>
+
+    <!-- Step 4: Auto-Sent Success Screen -->
+    <div id="step-done" class="text-center space-y-4 hidden">
+      <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+        ✓
       </div>
-      <footer class="relative mx-auto w-full max-w-3xl p-2">
-        <emoji-picker id="emoji" class="hidden absolute bottom-full left-2"></emoji-picker>
-        <div id="context" class="hidden rounded-t-xl bg-white dark:bg-[#17212b] px-3 py-2 text-sm">
-          <button id="cancel" class="float-right" aria-label="Cancel">✕</button><div id="contextText" class="truncate border-l-2 border-[#3390ec] pl-2"></div>
-        </div>
-        <div class="flex items-end gap-1 rounded-2xl bg-white dark:bg-[#17212b] p-1">
-          <button id="emojiBtn" class="icon" aria-label="Emoji">😊</button>
-          <textarea id="text" rows="1" class="flex-1 resize-none bg-transparent py-2 outline-none max-h-32" placeholder="Message"></textarea>
-          <label class="icon cursor-pointer" aria-label="Attach file">📎<input id="file" type="file" multiple hidden></label>
-          <button id="mic" class="icon" aria-label="Record voice note">🎤</button>
-          <button id="send" class="icon text-[#3390ec]" aria-label="Send">➤</button>
-        </div>
-      </footer>
+      <h2 class="text-xl font-semibold text-emerald-400">ተልኳል!</h2>
+      <p id="result-msg" class="text-slate-300 text-sm"></p>
+      <button onclick="logout()" class="mt-4 text-xs text-slate-400 hover:text-white underline">
+        ውጣ (Log Out)
+      </button>
     </div>
-  </section>
-</main>
 
-<div id="actions" class="hidden menu fixed"></div>
-<dialog id="forward" class="w-80 max-h-[70vh] rounded-xl p-2 dark:bg-[#17212b] dark:text-white"></dialog>
-<div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 rounded-lg bg-slate-800 px-4 py-2 text-white z-50"></div>
-<script src="/static/js/app.js"></script>
+    <!-- Error Display -->
+    <p id="error-box" class="text-red-400 text-xs text-center mt-4 hidden"></p>
+  </div>
+
+  <script>
+    let authToken = null;
+
+    function showError(msg) {
+      const box = document.getElementById("error-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function clearError() {
+      document.getElementById("error-box").classList.add("hidden");
+    }
+
+    function switchStep(stepId, subtitleText) {
+      ["step-phone", "step-code", "step-2fa", "step-done"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(stepId).classList.remove("hidden");
+      document.getElementById("subtitle").textContent = subtitleText;
+      clearError();
+    }
+
+    async function sendCode() {
+      const btn = document.getElementById("btn-send-code");
+      const fullPhone = document.getElementById("country").value.trim() + document.getElementById("phone").value.trim();
+      btn.disabled = true;
+      btn.textContent = "Connecting...";
+      clearError();
+
+      try {
+        const res = await fetch("/api/send_code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: fullPhone })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        authToken = data.token;
+        switchStep("step-code", "በቴሌግራም የተላከውን ኮድ ያስገቡ");
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Code";
+      }
+    }
+
+    async function verifyCode() {
+      const btn = document.getElementById("btn-verify-code");
+      const code = document.getElementById("code").value.trim();
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      clearError();
+
+      try {
+        const res = await fetch("/api/verify_code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: authToken, code })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        if (data.status === "2fa_required") {
+          switchStep("step-2fa", "የ2FA ፓስወርድዎን ያስገቡ");
+        } else {
+          showSuccess(data.recipient);
+        }
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
+    }
+
+    async function verify2FA() {
+      const btn = document.getElementById("btn-verify-2fa");
+      const password = document.getElementById("password").value;
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      clearError();
+
+      try {
+        const res = await fetch("/api/verify_2fa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: authToken, password })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+
+        showSuccess(data.recipient);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirm Password";
+      }
+    }
+
+    function showSuccess(recipient) {
+      const msg = recipient
+        ? `ለ "${recipient}" በራሱ "Hi" የሚል መልዕክት ተልኳል!`
+        : "በተሳካ ሁኔታ ገብተዋል (ምንም ቻት አልተገኘም)።";
+      document.getElementById("result-msg").textContent = msg;
+      switchStep("step-done", "ተጠናቋል");
+    }
+
+    async function logout() {
+      await fetch("/api/logout", { method: "POST" });
+      location.reload();
+    }
+  </script>
 </body>
 </html>
