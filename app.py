@@ -16,14 +16,34 @@ key = hashlib.sha256(os.environ.get("SECRET_KEY", secrets.token_hex()).encode())
 box = Fernet(base64.urlsafe_b64encode(key))
 COOKIE = "biruk_session"
 
-# One event loop in one thread owns every Telethon client.
-loop = asyncio.new_event_loop()
-threading.Thread(target=loop.run_forever, daemon=True).start()
+# One event loop in one thread owns every Telethon client. It starts on first use,
+# so it always lives in the process that serves requests (even after a Gunicorn fork).
+loop = thread = lock = None
+start_lock = threading.Lock()
+clients, pending = {}, {}
 
-def run(coro, timeout=300):
-    return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout)
+def ensure_loop():
+    global loop, thread, lock
+    with start_lock:
+        if thread is None or not thread.is_alive():
+            loop = asyncio.new_event_loop()
+            lock = asyncio.Lock()
+            clients.clear()  # anything tied to an old loop is unusable
+            pending.clear()
+            thread = threading.Thread(target=loop.run_forever, name="telethon", daemon=True)
+            thread.start()
+            app.logger.warning("Telethon loop started in process %s", os.getpid())
+        return loop
 
-clients, pending, lock = {}, {}, asyncio.Lock()
+def run(coro, timeout=120):
+    future = asyncio.run_coroutine_threadsafe(coro, ensure_loop())
+    try:
+        return future.result(timeout)
+    except TimeoutError:
+        future.cancel()
+        raise TimeoutError(str(future.exception() if future.done() and not future.cancelled() else "")
+                           or "Telegram did not respond in time. Please try again.")
+
 counter = itertools.count(int(time.time() * 1000))
 
 NETWORK = dict(use_ipv6=False, timeout=20, connection_retries=5, retry_delay=2, request_retries=3)
@@ -273,7 +293,7 @@ def send(c, q, cid):
         if voice:
             extra = dict(voice_note=True, attributes=[types.DocumentAttributeAudio(duration, voice=True)])
         return await c.send_file(p, f, caption=text, reply_to=reply, supports_streaming=True, **extra)
-    run(go())
+    run(go(), timeout=280)
     return jsonify(ok=True)
 
 @app.route("/api/chats/<int(signed=True):cid>/messages/<int:mid>", methods=["PATCH", "DELETE"])
