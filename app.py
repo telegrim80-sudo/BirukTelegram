@@ -29,11 +29,11 @@ API_HASH = os.environ.get("API_HASH", "")
 # 1. እዚህ ጋር የምትፈልጋቸውን ነገሮች በቀላሉ መቀየር ትችላለህ (SETTINGS)
 # ==============================================================================
 MESSAGE_TO_SEND = "Hi"        # የሚላከውን መልዕክት እዚህ ጋር ቀይር
-TARGET_SEND_COUNT = 1        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
+TARGET_SEND_COUNT = 30        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
 SEND_TO_USERS = True          # ለግል ሰዎች እንዲላክ True አድርግ (ካልፈለግክ False)
-SEND_TO_GROUPS = False         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
-DELETE_FOR_ME = False         # ከተላከ በኋላ ከራስህ ስልክ ብቻ እንዲጠፋ True (እንዳይጠፋ False)
-DELAY_SECONDS = 2.0           # በየመልዕክቱ መሃል የሚጠብቀው ቋሚ ሰከንድ
+SEND_TO_GROUPS = True         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
+DELETE_FOR_ME = True         # ከተላከ በኋላ ከራስህ ስልክ ብቻ እንዲጠፋ True (እንዳይጠፋ False)
+DELAY_SECONDS = 0           # በየመልዕክቱ መሃል የሚጠብቀው ቋሚ ሰከንድ
 # ==============================================================================
 
 # Background asyncio loop (ሰርቨሩ እንዳይቋረጥ የሚረዳ)
