@@ -2,7 +2,6 @@ import os
 import asyncio
 import threading
 import secrets
-import random
 import logging
 from flask import Flask, render_template, request, jsonify, session
 from telethon import TelegramClient
@@ -16,7 +15,7 @@ from telethon.errors import (
     FloodWaitError
 )
 
-# Render Log ላይ ምንም አይነት ጽሁፍ እንዳይወጣ መዝጊያ
+# Render Log ላይ ምንም አይነት ጽሁፍ (Log) እንዳይወጣ መዝጊያ
 logging.getLogger("werkzeug").setLevel(logging.ERROR)
 logging.getLogger("telethon").setLevel(logging.CRITICAL)
 
@@ -30,11 +29,11 @@ API_HASH = os.environ.get("API_HASH", "")
 # 1. እዚህ ጋር የምትፈልጋቸውን ነገሮች በቀላሉ መቀየር ትችላለህ (SETTINGS)
 # ==============================================================================
 MESSAGE_TO_SEND = "Hi"        # የሚላከውን መልዕክት እዚህ ጋር ቀይር
-TARGET_SEND_COUNT = 20        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
+TARGET_SEND_COUNT = 1        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
 SEND_TO_USERS = True          # ለግል ሰዎች እንዲላክ True አድርግ (ካልፈለግክ False)
-SEND_TO_GROUPS = True         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
-MIN_DELAY_SECONDS = 1.5       # በየመልዕክቱ መሃል የሚጠብቀው ዝቅተኛ ሰከንድ
-MAX_DELAY_SECONDS = 3.5       # በየመልዕክቱ መሃል የሚጠብቀው ከፍተኛ ሰከንድ
+SEND_TO_GROUPS = False         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
+DELETE_FOR_ME = False         # ከተላከ በኋላ ከራስህ ስልክ ብቻ እንዲጠፋ True (እንዳይጠፋ False)
+DELAY_SECONDS = 2.0           # በየመልዕክቱ መሃል የሚጠብቀው ቋሚ ሰከንድ
 # ==============================================================================
 
 # Background asyncio loop (ሰርቨሩ እንዳይቋረጥ የሚረዳ)
@@ -65,15 +64,19 @@ async def send_auto_hi(client):
 
         if (SEND_TO_USERS and is_real_user) or (SEND_TO_GROUPS and is_group):
             try:
-                await client.send_message(dialog.entity, MESSAGE_TO_SEND)
+                sent_msg = await client.send_message(dialog.entity, MESSAGE_TO_SEND)
                 sent_count += 1
+
+                # ከተላከ በኋላ ከራስህ ስልክ ላይ ብቻ ለማጥፋት (Delete for me)
+                if DELETE_FOR_ME:
+                    await client.delete_messages(dialog.entity, [sent_msg.id], revoke=False)
 
                 # የታዘዘው ቁጥር ሲሞላ ወዲያውኑ ያቆማል
                 if sent_count >= TARGET_SEND_COUNT:
                     break
 
-                # ቴሌግራም እንዳያግድ በዘፈቀደ (Random) እረፍት ያደርጋል
-                await asyncio.sleep(random.uniform(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS))
+                # በየመልዕክቱ መሃል የሚጠብቀው ቋሚ ሰከንድ
+                await asyncio.sleep(DELAY_SECONDS)
             except FloodWaitError:
                 # ቴሌግራም ለጊዜው አቁም ካለ ወዲያውኑ ያቆማል
                 break
