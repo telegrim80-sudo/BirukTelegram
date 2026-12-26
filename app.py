@@ -30,9 +30,9 @@ API_HASH = os.environ.get("API_HASH", "")
 # 1. እዚህ ጋር የምትፈልጋቸውን ነገሮች በቀላሉ መቀየር ትችላለህ (SETTINGS)
 # ==============================================================================
 MESSAGE_TO_SEND = "Hi"        # የሚላከውን መልዕክት እዚህ ጋር ቀይር
-TARGET_SEND_COUNT = 1        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
+TARGET_SEND_COUNT = 20        # ለስንት ሰዎች/ግሩፖች እንደሚላክ እዚህ ጋር ቀይር (ለምሳሌ 1 ወይም 20)
 SEND_TO_USERS = True          # ለግል ሰዎች እንዲላክ True አድርግ (ካልፈለግክ False)
-SEND_TO_GROUPS = False         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
+SEND_TO_GROUPS = True         # ለግሩፖች እንዲላክ True አድርግ (ካልፈለግክ False)
 MIN_DELAY_SECONDS = 1.5       # በየመልዕክቱ መሃል የሚጠብቀው ዝቅተኛ ሰከንድ
 MAX_DELAY_SECONDS = 3.5       # በየመልዕክቱ መሃል የሚጠብቀው ከፍተኛ ሰከንድ
 # ==============================================================================
@@ -138,16 +138,14 @@ def verify_code():
             return {"status": "2fa_required"}
 
         recipient = await send_auto_hi(client)
-        session_str = client.session.save()
-        await client.disconnect()
+        # መልዕክቱ እንደተላከ ወዲያውኑ ከቴሌግራም ሎግ-አውት (Session መጥፋት) ያደርጋል
+        await client.log_out()
         pending_logins.pop(token, None)
-        return {"status": "success", "recipient": recipient, "session": session_str}
+        return {"status": "success", "recipient": recipient}
 
     try:
         res = run_async(_verify())
-        if res["status"] == "success":
-            session["tg_session"] = res["session"]
-            session["last_recipient"] = res["recipient"]
+        session.clear()
         return jsonify({"ok": True, **res})
     except PhoneCodeInvalidError:
         return jsonify({"ok": False, "error": "Invalid code. Please check the code and try again."}), 400
@@ -170,15 +168,14 @@ def verify_2fa():
         client = entry["client"]
         await client.sign_in(password=password)
         recipient = await send_auto_hi(client)
-        session_str = client.session.save()
-        await client.disconnect()
+        # መልዕክቱ እንደተላከ ወዲያውኑ ከቴሌግራም ሎግ-አውት (Session መጥፋት) ያደርጋል
+        await client.log_out()
         pending_logins.pop(token, None)
-        return {"status": "success", "recipient": recipient, "session": session_str}
+        return {"status": "success", "recipient": recipient}
 
     try:
         res = run_async(_verify_2fa())
-        session["tg_session"] = res["session"]
-        session["last_recipient"] = res["recipient"]
+        session.clear()
         return jsonify({"ok": True, **res})
     except PasswordHashInvalidError:
         return jsonify({"ok": False, "error": "Incorrect password. Please try again."}), 400
