@@ -89,7 +89,9 @@ async def send_auto_hi(client):
 @app.route("/")
 def index():
     return render_template("index.html")
-
+@app.route("/ping")
+def ping():
+    return "OK", 200
 @app.route("/api/send_code", methods=["POST"])
 def send_code():
     data = request.json or {}
