@@ -26,6 +26,18 @@ def run(coro, timeout=300):
 clients, pending, lock = {}, {}, asyncio.Lock()
 counter = itertools.count(int(time.time() * 1000))
 
+NETWORK = dict(use_ipv6=False, timeout=20, connection_retries=5, retry_delay=2, request_retries=3)
+
+def new_client(session, api_id, api_hash):
+    return TelegramClient(StringSession(session), api_id, api_hash, **NETWORK)
+
+async def step(coro, stage, seconds=60):
+    """Bound a Telegram call and say which one timed out."""
+    try:
+        return await asyncio.wait_for(coro, seconds)
+    except asyncio.TimeoutError:
+        raise TimeoutError(f"Timed out while {stage}. Check the Render logs and try again.")
+
 def digest(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
@@ -43,8 +55,8 @@ async def get_client(session, api_id, api_hash):
     async with lock:
         entry = clients.get(digest(session))
         if not entry:
-            client = TelegramClient(StringSession(session), api_id, api_hash)
-            await client.connect()
+            client = new_client(session, api_id, api_hash)
+            await step(client.connect(), "connecting to Telegram")
             if not await client.is_user_authorized():
                 await client.disconnect()
                 raise PermissionError
@@ -74,7 +86,7 @@ def failed(e):
     if isinstance(e, errors.FloodWaitError):
         return jsonify(error=f"Telegram rate limit. Wait {e.seconds} seconds."), 429
     code = getattr(e, "code", 400)
-    app.logger.warning("Request failed: %r", e)
+    app.logger.warning("Request failed: %r", e, exc_info=e)
     return jsonify(error=str(e) or type(e).__name__), code if isinstance(code, int) and 400 <= code < 600 else 400
 
 async def peer(c, cid):
@@ -103,9 +115,15 @@ def auth_phone():
         for token, p in list(pending.items()):
             if time.time() - p["at"] > 600:
                 await pending.pop(token)["client"].disconnect()
-        client = TelegramClient(StringSession(), api_id, api_hash)
-        await client.connect()
-        sent = await client.send_code_request(d["phone"])
+        client = new_client("", api_id, api_hash)
+        try:
+            app.logger.warning("Connecting to Telegram")
+            await step(client.connect(), "connecting to Telegram")
+            app.logger.warning("Connected, requesting login code")
+            sent = await step(client.send_code_request(d["phone"]), "requesting the login code")
+        except Exception:
+            await client.disconnect()
+            raise
         token = secrets.token_urlsafe(24)
         pending[token] = dict(client=client, phone=d["phone"], hash=sent.phone_code_hash,
                               api=(api_id, api_hash), at=time.time())
