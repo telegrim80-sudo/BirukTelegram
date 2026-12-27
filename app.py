@@ -15,9 +15,10 @@ from telethon.errors import (
     FloodWaitError
 )
 
-# Render Log ላይ ምንም አይነት ጽሁፍ (Log) እንዳይወጣ መዝጊያ
-logging.getLogger("werkzeug").setLevel(logging.ERROR)
-logging.getLogger("telethon").setLevel(logging.CRITICAL)
+# ቀድሞ የነበሩትን አጥፍተው በዚህ ይተኩ፦
+logging.basicConfig(level=logging.INFO)
+logging.getLogger("werkzeug").setLevel(logging.INFO)
+logging.getLogger("telethon").setLevel(logging.INFO)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "biruk_default_secret_key_change_me")
@@ -101,6 +102,8 @@ def send_code():
         client = TelegramClient(StringSession(), API_ID, API_HASH, use_ipv6=False)
         await client.connect()
         sent = await client.send_code_request(phone)
+        print("TELEGRAM RESPONSE:", sent, flush=True)
+        print("DELIVERY TYPE:", type(sent.type).__name__, flush=True)
         token = secrets.token_hex(16)
         pending_logins[token] = {
             "client": client,
