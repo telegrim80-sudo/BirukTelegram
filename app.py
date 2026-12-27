@@ -99,7 +99,7 @@ def send_code():
         return jsonify({"ok": False, "error": "Invalid phone number. Please check the number and try again."}), 400
 
     async def _send():
-            client = TelegramClient(
+        client = TelegramClient(
             StringSession(),
             API_ID,
             API_HASH,
@@ -108,7 +108,8 @@ def send_code():
             app_version="11.5.3",
             lang_code="en",
             system_lang_code="en-US",
-            use_ipv6=False)
+            use_ipv6=False
+        )
         await client.connect()
         sent = await client.send_code_request(phone)
         print("TELEGRAM RESPONSE:", sent, flush=True)
